@@ -8,27 +8,27 @@
   <form id="ankieta" action="/submit" method="POST">
 
   <!-- tekst -->
-  <input type="text" name="imie" placeholder="Imię" required>
+  <input type="text" name="imie" placeholder="Imię" required><p>
 
   <!-- email -->
-  <input type="email" name="email" placeholder="Email" required>
+  <input type="email" name="email" placeholder="Email" required><p>
 
   <!-- liczba -->
-  <input type="number" name="wiek" min="1" max="120" placeholder="Wiek">
+  <input type="number" name="wiek" min="1" max="120" placeholder="Wiek"><p>
 
   <!-- radio (jedna odpowiedź) -->
-  <label><input type="radio" name="pparcie" value="nie" required> 5</label>
-  <label><input type="radio" name="pparcie" value="tak"> 4</label>
+  <label><input type="radio" name="pparcie" value="nie" required> Nie</label>
+  <label><input type="radio" name="pparcie" value="tak"> Tak</label>
   
 
 
 
 
   <!-- textarea -->
-  <textarea name="Opinia na temat kreta" rows="4" placeholder="Uwagi..."></textarea>
+  <textarea name="Twoja opinia na temat kreta" rows="4" placeholder="Twoja opinia"></textarea><p>
 
   <!-- data -->
-  <input type="date" name="data wypelnienia">
+  <input type="date" name="data wypelnienia"><p>
 
   <!-- hidden — dane techniczne, których user nie widzi -->
   <input type="hidden" name="id_ankiety" value="42">
