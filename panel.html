@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 60px auto; }
+    #panel-content { padding: 20px; background: #f5f5f5; border-radius: 8px; }
+    #loading { color: #888; }
+  </style>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyACawzOJ5bznxzQvK1rWcgf1FF0HFusNjs",
+      authDomain: "rychantykretowy.firebaseapp.com",
+      projectId: "rychantykretowy",
+      storageBucket: "rychantykretowy.firebasestorage.app",
+      messagingSenderId: "694095423185",
+      appId: "1:694095423185:web:243fd99f36eb0063f847f0",
+      measurementId: "G-QNV1DE98TN"
+    };
+
+    const app  = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db   = getFirestore(app);   // ← TO JEST WAŻNE: db musi być utworzone TUTAJ
+
+    // Ukryj stronę, dopóki nie wiemy, czy user jest zalogowany
+    document.documentElement.style.visibility = 'hidden';
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        // Niezalogowany → precz na logowanie
+        window.location.replace('logowanie.html');
+        return;
+      }
+
+      // Zalogowany → pokaż stronę
+      document.documentElement.style.visibility = 'visible';
+      document.getElementById('user-email').textContent = user.email;
+
+      // ── POBIERANIE DANYCH Z FIRESTORE ────────────────
+      try {
+        const docRef  = doc(db, "panelData", "tresc");
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          document.getElementById('panel-content').innerText = docSnap.data().tekst;
+        } else {
+          document.getElementById('panel-content').innerText = "(brak danych w Firestore)";
+        }
+      } catch (err) {
+        console.error("Błąd Firestore:", err);
+        document.getElementById('panel-content').innerText = "Błąd pobierania danych: " + err.code;
+      }
+    });
+
+    // Wylogowanie
+    document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+  </script>
+</head>
+<body>
+  <h1>Panel</h1>
+  <p>Zalogowany jako: <b id="user-email"></b></p>
+  <button id="logout-btn">Wyloguj</button>
+
+  <hr>
+  <h2>Treść z Firestore:</h2>
+  <div id="panel-content">Ładowanie...</div>
+</body>
+</html>
