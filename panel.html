@@ -55,7 +55,7 @@
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
-          document.getElementById('panel-content').innerText = docSnap.data().tekst;
+          document.getElementById('panel-content').innerHTML = docSnap.data().tekst;
         } else {
           document.getElementById('panel-content').innerText = "(brak danych w Firestore)";
         }
