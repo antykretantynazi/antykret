@@ -1,10 +1,109 @@
-<html>
-  <head>
-    <title>Logowanie</title>
-  </head>
-  <body
-  <center>
-    <p>Zaloguj sie</p>
-  </center></body>
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Logowanie</title>
+  <style>
+    body { font-family: sans-serif; max-width: 360px; margin: 60px auto; }
+    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; }
+    button { background: #ffca28; border: none; font-weight: bold; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #msg { color: #c00; min-height: 1.2em; }
+    #user-info { display: none; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
 
+  <!-- ── SEKCJA: LOGOWANIE ───────────────────────────── -->
+  <div id="login-section">
+    <h2>Zaloguj się</h2>
+    <form id="login-form">
+      <input type="email"    id="email"    placeholder="Email" required autocomplete="username">
+      <input type="password" id="password" placeholder="Hasło" required autocomplete="current-password">
+      <button type="submit" id="login-btn">Zaloguj</button>
+    </form>
+    <p id="msg"></p>
+  </div>
+
+  <!-- ── SEKCJA: PO ZALOGOWANIU ──────────────────────── -->
+  <div id="user-info">
+    <h2>Witaj!</h2>
+    <p>Zalogowany jako: <b id="user-email"></b></p>
+    <button id="logout-btn">Wyloguj</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    // ── Konfiguracja (Twoja, bez zmian) ───────────────
+    const firebaseConfig = {
+      apiKey: "AIzaSyACawzOJ5bznxzQvK1rWcgf1FF0HFusNjs",
+      authDomain: "rychantykretowy.firebaseapp.com",
+      projectId: "rychantykretowy",
+      storageBucket: "rychantykretowy.firebasestorage.app",
+      messagingSenderId: "694095423185",
+      appId: "1:694095423185:web:243fd99f36eb0063f847f0",
+      measurementId: "G-QNV1DE98TN"
+    };
+
+    const app  = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // ── Elementy DOM ──────────────────────────────────
+    const loginSection = document.getElementById('login-section');
+    const userInfo     = document.getElementById('user-info');
+    const loginForm    = document.getElementById('login-form');
+    const loginBtn     = document.getElementById('login-btn');
+    const logoutBtn    = document.getElementById('logout-btn');
+    const msg          = document.getElementById('msg');
+    const userEmailEl  = document.getElementById('user-email');
+
+    // ── Logowanie ─────────────────────────────────────
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Logowanie...';
+
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          loginForm.email.value.trim(),
+          loginForm.password.value
+        );
+        // przekierowanie obsłuży onAuthStateChanged
+      } catch (err) {
+        // jeden komunikat — nie ujawniamy czy email istnieje
+        msg.textContent = 'Błędny email lub hasło';
+        console.warn('Firebase error:', err.code);
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Zaloguj';
+      }
+    });
+
+    // ── Wylogowanie ───────────────────────────────────
+    logoutBtn.addEventListener('click', () => signOut(auth));
+
+    // ── Reakcja na zmianę stanu (przełącza widoki) ────
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginSection.classList.add('hidden');
+        userInfo.style.display = 'block';
+        userEmailEl.textContent = user.email;
+      } else {
+        loginSection.classList.remove('hidden');
+        userInfo.style.display = 'none';
+        loginForm.reset();
+      }
+    });
+  </script>
+</body>
 </html>
