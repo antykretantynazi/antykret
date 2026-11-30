@@ -1,13 +1,11 @@
-<!DOCTYPE html>
-<html lang="pl">
-<head>
-  <meta charset="UTF-8">
-  <title>Panel</title>
-  <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 60px auto; }
-    #panel-content { padding: 20px; background: #f5f5f5; border-radius: 8px; }
-    #loading { color: #888; }
-  </style>
+<body>
+  <h1>Panel</h1>
+  <p>Zalogowany jako: <b id="user-email"></b></p>
+  <button id="logout-btn">Wyloguj</button>
+
+  <hr>
+  <h2>Treść z Firestore:</h2>
+  <div id="panel-content">Ładowanie...</div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -26,21 +24,29 @@
 
     const app  = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db   = getFirestore(app);   // ← TO JEST WAŻNE: db musi być utworzone TUTAJ
+    const db   = getFirestore(app);
 
-    // Ukryj stronę, dopóki nie wiemy, czy user jest zalogowany
     document.documentElement.style.visibility = 'hidden';
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
-        // Niezalogowany → precz na logowanie
         window.location.replace('logowanie.html');
         return;
       }
 
-      // Zalogowany → pokaż stronę
       document.documentElement.style.visibility = 'visible';
       document.getElementById('user-email').textContent = user.email;
+
+      // ── WYLOGOWANIE (podpięte dopiero teraz, gdy DOM istnieje) ──
+      document.getElementById('logout-btn').addEventListener('click', async () => {
+        try {
+          await signOut(auth);
+          // onAuthStateChanged wykryje brak usera → przekieruje na logowanie.html
+        } catch (err) {
+          console.error("Błąd wylogowania:", err);
+          alert("Nie udało się wylogować. Spróbuj ponownie.");
+        }
+      });
 
       // ── POBIERANIE DANYCH Z FIRESTORE ────────────────
       try {
@@ -57,18 +63,6 @@
         document.getElementById('panel-content').innerText = "Błąd pobierania danych: " + err.code;
       }
     });
-
-    // Wylogowanie
-    document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
   </script>
-</head>
-<body>
-  <h1>Panel</h1>
-  <p>Zalogowany jako: <b id="user-email"></b></p>
-  <button id="logout-btn">Wyloguj</button>
-
-  <hr>
-  <h2>Treść z Firestore:</h2>
-  <div id="panel-content">Ładowanie...</div>
 </body>
 </html>
