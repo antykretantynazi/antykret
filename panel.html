@@ -116,11 +116,16 @@
         }
       });
 
+
+
+
+      
       // ── POBIERANIE DANYCH Z FIRESTORE ────────────────
       try {
         const docSnap = await getDoc(doc(db, "panelData", "tresc"));
         if (docSnap.exists()) {
           document.getElementById('panel-content').innerHTML = docSnap.data().tekst;
+          document.getElementById('panel-content').innerHTML = docSnap.data().sposobedycji;
         } else {
           document.getElementById('panel-content').innerText = "(brak danych w Firestore)";
         }
@@ -129,6 +134,10 @@
         document.getElementById('panel-content').innerText = "Błąd pobierania danych: " + err.code;
       }
     });
+
+
+
+    
   </script>
 </body>
 </html>
