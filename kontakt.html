@@ -1,44 +1,172 @@
-<html>
-  <head>
-    <title>Kontakt</title>
-  </head>
-  <body>
-    <center>
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kontakt</title>
+<style>
+  body { font-family: sans-serif; }
+  table { border-collapse: collapse; margin: 20px auto; }
+  th, td { border: 1px solid #333; padding: 8px 12px; }
+  th { background: #eee; }
+  #widok-tabeli { display: none; }
+  .btn { padding: 6px 14px; cursor: pointer; }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ WIDOK 1: FORMULARZ ══════════════ -->
+<div id="widok-formularza">
+  <center>
     <p>Email: ruchantykretowy@proton.me</p>
 
-  <form id="ankieta" action="/submit" method="POST">
+    <form id="ankieta">
 
-  <!-- tekst -->
-  <input type="text" name="imie" placeholder="Imię" required><p>
+      <input type="text" name="imie" placeholder="Imię" required><p>
+      <input type="email" name="email" placeholder="Email" required><p>
+      <input type="number" name="wiek" min="1" max="120" placeholder="Wiek"><p>
 
-  <!-- email -->
-  <input type="email" name="email" placeholder="Email" required><p>
+      <p>Czy popierasz Kreta</p>
+      <label><input type="radio" name="pparcie" value="nie" required> Nie</label><p>
+      <label><input type="radio" name="pparcie" value="tak"> Tak</label><p>
 
-  <!-- liczba -->
-  <input type="number" name="wiek" min="1" max="120" placeholder="Wiek"><p>
+      <textarea name="opinia" rows="4" placeholder="Twoja opinia"></textarea><p>
 
-  <!-- radio (jedna odpowiedź) -->
-    <p>Czy popierasz Kreta</p>
-  <label><input type="radio" name="pparcie" value="nie" required> Nie</label><p>
-    
-  <label><input type="radio" name="pparcie" value="tak"> Tak</label><p>
-  
+      <input type="date" name="data_wypelnienia"><p>
 
+      <input type="hidden" name="id_ankiety" value="42">
 
+      <button type="submit" class="btn">Wyślij</button>
+    </form>
+  </center>
+</div>
 
+<!-- ══════════════ WIDOK 2: TABELA ══════════════ -->
+<div id="widok-tabeli">
+  <center><h2>Wyniki ankiety</h2></center>
 
-  <!-- textarea -->
-  <textarea name="Twoja opinia na temat kreta" rows="4" placeholder="Twoja opinia"></textarea><p>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Imię</th>
+        <th>Email</th>
+        <th>Wiek</th>
+        <th>Czy popiera Kreta</th>
+        <th>Opinia</th>
+        <th>Data wypełnienia</th>
+        <th>ID ankiety</th>
+      </tr>
+    </thead>
+    <tbody id="cialo-tabeli"></tbody>
+  </table>
 
-  <!-- data -->
-  <input type="date" name="data wypelnienia"><p>
+  <center>
+    <button class="btn" onclick="pokazFormularz()">← Powrót do formularza</button>
+    <button class="btn" onclick="wyczysc()">Wyczyść wszystkie dane</button>
+  </center>
+</div>
 
-  <!-- hidden — dane techniczne, których user nie widzi -->
-  <input type="hidden" name="id_ankiety" value="42">
+<script>
+  const KLUCZ = "ankiety_kret";
 
-  <button type="submit">Wyślij</button>
-</form>
+  // ── Odczyt / zapis z localStorage ──────────────────────────
+  function wczytaj() {
+    try { return JSON.parse(localStorage.getItem(KLUCZ)) || []; }
+    catch { return []; }
+  }
+  function zapisz(dane) {
+    localStorage.setItem(KLUCZ, JSON.stringify(dane));
+  }
 
-    </center>
-  </body>
+  // ── Rysowanie tabeli ───────────────────────────────────────
+  function rysujTabele() {
+    const dane = wczytaj();
+    const tbody = document.getElementById("cialo-tabeli");
+    tbody.innerHTML = "";
+
+    if (dane.length === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="8" class="center">Brak danych</td></tr>';
+      return;
+    }
+
+    dane.forEach((w, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${escapeHtml(w.imie)}</td>
+        <td>${escapeHtml(w.email)}</td>
+        <td>${escapeHtml(w.wiek)}</td>
+        <td>${escapeHtml(w.pparcie)}</td>
+        <td>${escapeHtml(w.opinia)}</td>
+        <td>${escapeHtml(w.data_wypelnienia)}</td>
+        <td>${escapeHtml(w.id_ankiety)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Proste zabezpieczenie przed wstrzyknięciem HTML
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  // ── Przełączanie widoków ───────────────────────────────────
+  function pokazTabele() {
+    document.getElementById("widok-formularza").style.display = "none";
+    document.getElementById("widok-tabeli").style.display = "block";
+    rysujTabele();
+    // zapamiętujemy, że jesteśmy na tabeli – po odświeżeniu zostajemy tutaj
+    localStorage.setItem("ankiety_widok", "tabela");
+  }
+
+  function pokazFormularz() {
+    document.getElementById("widok-tabeli").style.display = "none";
+    document.getElementById("widok-formularza").style.display = "block";
+    localStorage.setItem("ankiety_widok", "formularz");
+  }
+
+  function wyczysc() {
+    if (!confirm("Usunąć wszystkie wpisy?")) return;
+    localStorage.removeItem(KLUCZ);
+    rysujTabele();
+  }
+
+  // ── Obsługa wysłania formularza ────────────────────────────
+  document.getElementById("ankieta").addEventListener("submit", function (e) {
+    e.preventDefault();                     // NIE przeładowujemy strony
+    const fd = new FormData(this);
+
+    const wpis = {
+      imie:             fd.get("imie")             || "",
+      email:            fd.get("email")            || "",
+      wiek:             fd.get("wiek")             || "",
+      pparcie:          fd.get("pparcie")          || "brak",
+      opinia:           fd.get("opinia")           || "",
+      data_wypelnienia: fd.get("data_wypelnienia") || "",
+      id_ankiety:       fd.get("id_ankiety")       || ""
+    };
+
+    const dane = wczytaj();
+    dane.push(wpis);
+    zapisz(dane);
+
+    this.reset();                            // czyścimy formularz
+    pokazTabele();                           // ZAWSZE pokazujemy tabelę
+  });
+
+  // ── Po odświeżeniu strony wracamy tam, gdzie byliśmy ───────
+  window.addEventListener("DOMContentLoaded", () => {
+    if (localStorage.getItem("ankiety_widok") === "tabela") {
+      pokazTabele();
+    }
+  });
+</script>
+
+</body>
 </html>
