@@ -95,9 +95,7 @@
     // ── Reakcja na zmianę stanu (przełącza widoki) ────
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        loginSection.classList.add('hidden');
-        userInfo.style.display = 'block';
-        userEmailEl.textContent = user.email;
+          window.location.replace('panel.html');
       } else {
         loginSection.classList.remove('hidden');
         userInfo.style.display = 'none';
