@@ -1,8 +1,47 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 60px auto; padding: 0 16px; }
+    #panel-content { padding: 20px; background: #f5f5f5; border-radius: 8px; line-height: 1.6; }
+    #panel-content h3 { margin-top: 0; }
+    #panel-content ul { padding-left: 22px; }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .top-bar button, .top-bar a {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    #logout-btn      { background: #ffca28; color: #000; font-weight: bold; }
+    #logout-btn:hover { background: #ffb300; }
+    #reset-btn       { background: #eee; color: #333; }
+    #reset-btn:hover { background: #ddd; }
+    .back-btn        { background: #eee; color: #333; }
+    .back-btn:hover  { background: #ddd; }
+  </style>
+</head>
 <body>
+
   <h1>Panel</h1>
   <p>Zalogowany jako: <b id="user-email"></b></p>
-  <button id="logout-btn">Wyloguj</button>
-  <a href="index.html" class="back-btn">Wroc do strony glownej</a>
+
+  <div class="top-bar">
+    <button id="reset-btn">Zresetuj hasło</button>
+    <button id="logout-btn">Wyloguj</button>
+    <a href="index.html" class="back-btn">Wróć do strony głównej</a>
+  </div>
 
   <hr>
   <h2>Treść z Firestore:</h2>
@@ -10,7 +49,12 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signOut,
+      sendPasswordResetEmail        // ← NOWY IMPORT
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -38,22 +82,43 @@
       document.documentElement.style.visibility = 'visible';
       document.getElementById('user-email').textContent = user.email;
 
-      // ── WYLOGOWANIE (podpięte dopiero teraz, gdy DOM istnieje) ──
+      // ── WYLOGOWANIE ──────────────────────────────────
       document.getElementById('logout-btn').addEventListener('click', async () => {
         try {
           await signOut(auth);
-          // onAuthStateChanged wykryje brak usera → przekieruje na logowanie.html
         } catch (err) {
           console.error("Błąd wylogowania:", err);
           alert("Nie udało się wylogować. Spróbuj ponownie.");
         }
       });
 
+      // ── RESET HASŁA ──────────────────────────────────
+      document.getElementById('reset-btn').addEventListener('click', async () => {
+        if (!confirm('Wysłać link do resetu hasła na ' + user.email + '?')) return;
+
+        const btn = document.getElementById('reset-btn');
+        btn.disabled = true;
+        btn.textContent = 'Wysyłanie...';
+
+        try {
+          await sendPasswordResetEmail(auth, user.email);
+          alert('Link do resetu hasła został wysłany na ' + user.email + '.\n\nSprawdź skrzynkę (także folder SPAM).');
+        } catch (err) {
+          console.error("Błąd resetu hasła:", err.code);
+          if (err.code === 'auth/too-many-requests') {
+            alert('Za dużo prób. Odczekaj kilka minut i spróbuj ponownie.');
+          } else {
+            alert('Nie udało się wysłać wiadomości. Spróbuj ponownie później.\n\n(' + err.code + ')');
+          }
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Zresetuj hasło';
+        }
+      });
+
       // ── POBIERANIE DANYCH Z FIRESTORE ────────────────
       try {
-        const docRef  = doc(db, "panelData", "tresc");
-        const docSnap = await getDoc(docRef);
-
+        const docSnap = await getDoc(doc(db, "panelData", "tresc"));
         if (docSnap.exists()) {
           document.getElementById('panel-content').innerHTML = docSnap.data().tekst;
         } else {
