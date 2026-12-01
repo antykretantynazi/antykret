@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Вход</title>
+  <style>
+    body { font-family: sans-serif; max-width: 360px; margin: 60px auto; }
+    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; }
+    button { background: #ffca28; border: none; font-weight: bold; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #msg { color: #c00; min-height: 1.2em; }
+    #user-info { display: none; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- ── РАЗДЕЛ: ВХОД ───────────────────────────── -->
+  <div id="login-section">
+    <h2>Войти</h2>
+    <form id="login-form">
+      <input type="email"    id="email"    placeholder="Электронная почта" required autocomplete="username">
+      <input type="password" id="password" placeholder="Пароль" required autocomplete="current-password">
+      <button type="submit" id="login-btn">Войти</button>
+    </form>
+    <p id="msg"></p>
+    <a href="index.html">← Вернуться на главную</a><br>
+  </div>
+
+  <!-- ── РАЗДЕЛ: ПОСЛЕ ВХОДА ──────────────────────── -->
+  <div id="user-info">
+    <h2>Добро пожаловать!</h2>
+    <p>Вы вошли как: <b id="user-email"></b></p>
+    <button id="logout-btn">Выйти</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    // ── Конфигурация (ваша, без изменений) ───────────────
+    const firebaseConfig = {
+      apiKey: "AIzaSyACawzOJ5bznxzQvK1rWcgf1FF0HFusNjs",
+      authDomain: "rychantykretowy.firebaseapp.com",
+      projectId: "rychantykretowy",
+      storageBucket: "rychantykretowy.firebasestorage.app",
+      messagingSenderId: "694095423185",
+      appId: "1:694095423185:web:243fd99f36eb0063f847f0",
+      measurementId: "G-QNV1DE98TN"
+    };
+
+    const app  = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // ── Элементы DOM ──────────────────────────────────
+    const loginSection = document.getElementById('login-section');
+    const userInfo     = document.getElementById('user-info');
+    const loginForm    = document.getElementById('login-form');
+    const loginBtn     = document.getElementById('login-btn');
+    const logoutBtn    = document.getElementById('logout-btn');
+    const msg          = document.getElementById('msg');
+    const userEmailEl  = document.getElementById('user-email');
+
+    // ── Вход ─────────────────────────────────────
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Вход...';
+
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          loginForm.email.value.trim(),
+          loginForm.password.value
+        );
+        // перенаправление выполнит onAuthStateChanged
+      } catch (err) {
+        // одно сообщение — не раскрываем, существует ли электронная почта
+        msg.textContent = 'Неверная электронная почта или пароль';
+        console.warn('Firebase error:', err.code);
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Войти';
+      }
+    });
+
+    // ── Выход ───────────────────────────────────
+    logoutBtn.addEventListener('click', () => signOut(auth));
+
+    // ── Реакция на изменение состояния (переключает виды) ────
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+          window.location.replace('../panel.html');
+      } else {
+        loginSection.classList.remove('hidden');
+        userInfo.style.display = 'none';
+        loginForm.reset();
+      }
+    });
+  </script>
+</body>
+</html>

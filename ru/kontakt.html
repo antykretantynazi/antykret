@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Контакты</title>
+<style>
+  body { font-family: sans-serif; }
+  table { border-collapse: collapse; margin: 20px auto; }
+  th, td { border: 1px solid #333; padding: 8px 12px; }
+  th { background: #eee; }
+  #widok-tabeli { display: none; }
+  .btn { padding: 6px 14px; cursor: pointer; }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+  <center>
+  <nav>
+  <a href="index.html">Главная страница</a><br>
+</nav>
+  </center>
+
+<!-- ══════════════ ВИД 1: ФОРМА ══════════════ -->
+<div id="widok-formularza">
+  <center>
+    <p>E-mail: ruchantykretowy@proton.me</p>
+
+    <form id="ankieta">
+
+      <input type="text" name="imie" placeholder="Имя" required><p>
+      <input type="email" name="email" placeholder="Электронная почта" required><p>
+      <input type="number" name="wiek" min="1" max="120" placeholder="Возраст"><p>
+
+      <p>Поддерживаете ли вы Крета?</p>
+      <label><input type="radio" name="pparcie" value="nie" required> Нет</label><p>
+      <label><input type="radio" name="pparcie" value="tak"> Да</label><p>
+
+      <textarea name="opinia" rows="4" placeholder="Ваше мнение"></textarea><p>
+
+      <input type="date" name="data_wypelnienia"><p>
+
+      <input type="hidden" name="id_ankiety" value="42">
+
+      <button type="submit" class="btn">Отправить</button>
+    </form>
+  </center>
+</div>
+
+<!-- ══════════════ ВИД 2: ТАБЛИЦА ══════════════ -->
+<div id="widok-tabeli">
+  <center><h2>Предпросмотр данных: </h2></center>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Имя</th>
+        <th>E-mail</th>
+        <th>Возраст</th>
+        <th>Поддерживает ли Крета</th>
+        <th>Мнение</th>
+        <th>Дата заполнения</th>
+      </tr>
+    </thead>
+    <tbody id="cialo-tabeli"></tbody>
+  </table>
+  <p>Ваши данные хранятся в международных водах, они не защищены никаким законом и в любой момент могут быть проданы</p>
+
+  <center>
+    <button class="btn" onclick="pokazFormularz()">← Вернуться к форме</button><br>
+    <button class="btn" onclick="wyczysc()">Очистить все данные</button>
+  </center>
+</div>
+
+<script>
+  const KLUCZ = "ankiety_kret";
+
+  // ── Чтение и сохранение в localStorage ──────────────────────────
+  function wczytaj() {
+    try { return JSON.parse(localStorage.getItem(KLUCZ)) || []; }
+    catch { return []; }
+  }
+  function zapisz(dane) {
+    localStorage.setItem(KLUCZ, JSON.stringify(dane));
+  }
+
+  // ── Построение таблицы ───────────────────────────────────────
+  function rysujTabele() {
+    const dane = wczytaj();
+    const tbody = document.getElementById("cialo-tabeli");
+    tbody.innerHTML = "";
+
+    if (dane.length === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="8" class="center">Нет данных</td></tr>';
+      return;
+    }
+
+    dane.forEach((w, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${escapeHtml(w.imie)}</td>
+        <td>${escapeHtml(w.email)}</td>
+        <td>${escapeHtml(w.wiek)}</td>
+        <td>${escapeHtml(w.pparcie)}</td>
+        <td>${escapeHtml(w.opinia)}</td>
+        <td>${escapeHtml(w.data_wypelnienia)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Простая защита от внедрения HTML
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  // ── Переключение видов ───────────────────────────────────
+  function pokazTabele() {
+    document.getElementById("widok-formularza").style.display = "none";
+    document.getElementById("widok-tabeli").style.display = "block";
+    rysujTabele();
+    // запоминаем, что мы находимся в таблице — после обновления остаёмся здесь
+    localStorage.setItem("ankiety_widok", "tabela");
+  }
+
+  function pokazFormularz() {
+    document.getElementById("widok-tabeli").style.display = "none";
+    document.getElementById("widok-formularza").style.display = "block";
+    localStorage.setItem("ankiety_widok", "formularz");
+  }
+
+  function wyczysc() {
+    if (!confirm("Удалить все записи?")) return;
+    localStorage.removeItem(KLUCZ);
+    rysujTabele();
+  }
+
+  // ── Обработка отправки формы ────────────────────────────
+  document.getElementById("ankieta").addEventListener("submit", function (e) {
+    e.preventDefault();                     // НЕ перезагружаем страницу
+    const fd = new FormData(this);
+
+    const wpis = {
+      imie:             fd.get("imie")             || "",
+      email:            fd.get("email")            || "",
+      wiek:             fd.get("wiek")             || "",
+      pparcie:          fd.get("pparcie")          || "brak",
+      opinia:           fd.get("opinia")           || "",
+      data_wypelnienia: fd.get("data_wypelnienia") || "",
+      id_ankiety:       fd.get("id_ankiety")       || ""
+    };
+
+    const dane = wczytaj();
+    dane.push(wpis);
+    zapisz(dane);
+
+    this.reset();                            // очищаем форму
+    pokazTabele();                           // ВСЕГДА показываем таблицу
+  });
+
+  // ── После обновления страницы возвращаемся туда, где были ───────
+  window.addEventListener("DOMContentLoaded", () => {
+    if (localStorage.getItem("ankiety_widok") === "tabela") {
+      pokazTabele();
+    }
+  });
+</script>
+
+</body>
+</html>
