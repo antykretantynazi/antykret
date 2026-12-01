@@ -12,4 +12,5 @@ Kontakt: ruchantykretowy@proton.me
 Osoby zarzadzajace strona:
 
 Kropka 
+
 KoradDev
