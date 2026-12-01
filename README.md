@@ -9,8 +9,13 @@ Kontakt: ruchantykretowy@proton.me
 
 
 
+
 Osoby zarzadzajace strona:
 
 Kropka 
 
 KoradDev
+
+
+
+Strona stworzona w 99% przez AI
